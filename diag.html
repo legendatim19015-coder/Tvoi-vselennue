@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика — Мои вселенные</title>
+<style>
+:root{--bg:#0b1020;--panel:#141b30;--panel2:#1b2440;--line:#2a3558;--ink:#eaf0ff;--dim:#9aa8cc;--acc:#4fd8e8;--good:#57d68a;--bad:#ef7a86}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"PT Sans",Arial,sans-serif;line-height:1.55}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+h1{font-size:22px;padding:16px 0 6px}
+.sub{color:var(--dim);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font-size:15px;width:100%;margin:4px 0}
+button.btn{background:var(--acc);color:#0b1020;border:none;border-radius:11px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+button.btn.ghost{background:none;border:1px solid var(--line);color:var(--acc);font-weight:400}
+#out-ls,#out-cloud{white-space:pre-wrap;font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Диагностика: где данные</h1>
+<p class="sub">Страница только читает и ничего не записывает.</p>
+<div class="card"><b>Браузер этого устройства:</b><div id="out-ls" class="sub">…</div></div>
+<div class="card"><b>Облако Firebase:</b><div id="out-cloud" class="sub">Вход не выполнен</div>
+  <div id="authbox" hidden>
+    <input type="email" id="e" placeholder="Почта">
+    <input type="password" id="p" placeholder="Пароль">
+    <button class="btn" id="login">Войти</button>
+    <button class="btn ghost" id="goog">Войти через Google</button>
+  </div>
+  <button class="btn ghost" id="re" hidden>Перечитать облако</button>
+</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyA5G5XJpYCQmzVlpBrwKTY1kwiNVEzfQyA",
+  authDomain:"your-vselennue.firebaseapp.com",
+  projectId:"your-vselennue",
+  storageBucket:"your-vselennue.firebasestorage.app",
+  messagingSenderId:"195833597248",
+  appId:"1:195833597248:web:c9846d70d6e533e443fea5"
+};
+function cnt(key){try{const v=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(v))return v.length+' шт.';if(v&&typeof v==='object')return Object.keys(v).length+' записей';return v?'есть':'нет'}catch(e){return '—'}}
+(function(){
+  const lines=['вселенные (univ_added): '+cnt('univ_added'),
+    'персонажи (univ_chars): '+cnt('univ_chars'),
+    'мнения (univ_opinions): '+cnt('univ_opinions'),
+    'кадры (univ_frames): '+cnt('univ_frames'),
+    'скриншоты (univ_shots): '+cnt('univ_shots')];
+  try{const a=JSON.parse(localStorage.getItem('univ_added')||'[]');
+    if(a.length)lines.push('названия: '+a.slice(0,5).map(u=>u.name).join(', '))}catch(e){}
+  document.getElementById('out-ls').textContent=lines.join('\n');
+})();
+let db=null;
+function show(s,good){const el=document.getElementById('out-cloud');el.textContent=s;el.style.color=good?'var(--good)':'var(--dim)'}
+function readCloud(user){
+  show('Читаю облако…');
+  db.collection('users').doc(user.uid).get().then(snap=>{
+    if(!snap.exists){show('В облаке для твоего аккаунта пусто — записи нет. В облако данные раньше не сохранились.');return}
+    const d=snap.data();
+    const lines=['Всего: вселенных '+(d.added||[]).length+', персонажей '+(d.chars||[]).length+
+      ', мнений '+Object.keys(d.opin||{}).length+', кадров '+Object.keys(d.frames||{}).length+
+      ', скриншотов '+Object.keys(d.shots||{}).length];
+    if((d.added||[]).length)lines.push('названия: '+d.added.slice(0,5).map(u=>u.name).join(', '));
+    lines.push('Версия данных: v'+(d.v||'?'));
+    show(lines.join('\n'),(d.added||[]).length||(d.chars||[]).length);
+  }).catch(e=>show('Не получилось прочитать: '+(e.code||e.message),false));
+}
+if(typeof firebase==='undefined'){show('Скрипты Firebase не загрузились — открой страницу по адресу github.io, не как файл',false)}
+else{
+  firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth();db=firebase.firestore();
+  auth.onAuthStateChanged(u=>{
+    if(u){document.getElementById('authbox').hidden=true;document.getElementById('re').hidden=false;readCloud(u)}
+    else{document.getElementById('authbox').hidden=false}
+  });
+  document.getElementById('login').addEventListener('click',()=>{auth.signInWithEmailAndPassword(document.getElementById('e').value.trim(),document.getElementById('p').value).catch(e=>show('Не получилось: '+(e.code||''),false))});
+  document.getElementById('goog').addEventListener('click',()=>{auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()).catch(e=>show('Не получилось: '+(e.code||''),false))});
+  document.getElementById('re').addEventListener('click',()=>{const u=firebase.auth().currentUser;if(u)readCloud(u)});
+}
+</script>
+</body>
+</html>
