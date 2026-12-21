@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои вселенные</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#0c1220;--panel:#141c2e;--panel2:#1a2438;--text:#eaf1ff;--muted:#8fa3c7;--acc:#3fd0ff;--acc2:#3d6bff;--border:#2a3a5c}
+body[data-theme="light"]{--bg:#f5f7fb;--panel:#ffffff;--panel2:#eef2f9;--text:#1c2436;--muted:#5a6b8a;--acc:#0a94b8;--acc2:#2b6cff;--border:#d5deee}
+body[data-theme="blue"]{--bg:#dceefb;--panel:#ffffff;--panel2:#e3f2fc;--text:#17324a;--muted:#4d7396;--acc:#0a86c7;--acc2:#1273d4;--border:#bcd9ee}
+body[data-theme="navy"]{--bg:#0a1a3a;--panel:#12244a;--panel2:#1a2f5e;--text:#e8efff;--muted:#93aede;--acc:#4db2ff;--acc2:#2f6fe0;--border:#2a4478}
+body[data-theme="purple-green"]{--bg:#140f22;--panel:#1e1733;--panel2:#271d40;--text:#eef0ff;--muted:#a99bd0;--acc:#3ce0a0;--acc2:#8b5cf6;--border:#3a2d5c}
+body[data-theme="gray-gold"]{--bg:#1b1b1e;--panel:#25252a;--panel2:#2e2e34;--text:#f0ede6;--muted:#a5a095;--acc:#d8b04a;--acc2:#8a8a90;--border:#3d3d44}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;transition:background .3s,color .3s}
+header{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:12px 16px;z-index:50}
+.logo{font-weight:700;font-size:22px;display:flex;gap:10px;align-items:center;color:var(--text);text-decoration:none}
+.logo .star{color:var(--acc);font-size:24px}
+nav{display:flex;gap:6px}
+nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:10px;font-weight:600}
+nav a.act{background:var(--panel2);color:var(--acc)}
+.burger{display:none;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:20px;padding:8px 14px;cursor:pointer}
+@media(max-width:800px){nav{position:fixed;top:60px;right:0;transform:translateX(100%);transition:.3s;flex-direction:column;background:var(--panel);width:230px;padding:16px;height:100vh;border-left:1px solid var(--border);z-index:60}nav.open{transform:none}.burger{display:block}}
+main{max-width:900px;margin:0 auto;padding:20px 16px}
+section{margin:30px 0}
+h2{font-size:26px;margin-bottom:4px}
+.blockhead{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.tog{background:none;border:1px solid var(--border);color:var(--acc);padding:10px 18px;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer}
+.cap{color:var(--muted);font-size:14px}
+.search{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px}
+form.add{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;width:100%}
+input,textarea,select{padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;font-family:inherit;width:100%}
+button{font-family:inherit}
+.btn{padding:10px 16px;border-radius:10px;border:none;background:var(--acc2);color:#fff;font-weight:600;cursor:pointer;font-size:15px}
+.btn.ghost{background:none;border:1px solid var(--border);color:var(--acc)}
+.btn.danger{background:#c0392b;color:#fff;border:none}
+.btn.mini{padding:6px 12px;font-size:13px}
+.cards{display:grid;gap:12px;width:100%}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cardhead{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer}
+.thumb{width:74px;height:74px;border-radius:10px;object-fit:cover;flex:none;background:var(--panel2)}
+.meta{color:var(--muted);font-size:13px;margin-top:4px}
+.badge{display:inline-block;background:var(--panel2);color:var(--muted);border-radius:8px;padding:2px 8px;font-size:12px;margin-right:6px}
+.cardbody{padding:12px;display:none;border-top:1px solid var(--border)}
+.card.open .cardbody{display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px}
+.tab{padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-weight:600;font-size:14px}
+.tab.act{background:var(--panel2);color:var(--acc)}
+.tabpage{display:none}
+.tabpage.act{display:block}
+.rowacts{display:flex;gap:8px;padding-top:10px;flex-wrap:wrap}
+.shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.shotwrap{position:relative;display:inline-block}
+.shots img{width:110px;height:80px;object-fit:cover;border-radius:8px}
+.shotdel{position:absolute;top:2px;right:2px;background:#c0392b;color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:12px}
+.chrlink{color:var(--acc);cursor:pointer;text-decoration:underline;display:inline-block;margin:2px 10px 2px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.open{display:flex}
+.win{background:var(--panel);border:1px solid var(--border);border-radius:16px;max-width:520px;width:100%;padding:18px;max-height:85vh;overflow:auto;position:relative}
+.win .x{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+.about-body p{margin:10px 0;line-height:1.6}
+.about-body a{color:var(--acc)}
+.foot{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:12px;display:none;z-index:200}
+.hidden{display:none!important}
+.themebtns{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body data-theme="dark">
+<header>
+  <a class="logo" href="#top"><span class="star">★</span>Мои вселенные</a>
+  <nav id="nav">
+    <a href="#universes" data-nav>Вселенные</a>
+    <a href="#characters" data-nav>Персонажи</a>
+    <a href="#about" data-nav>О проекте</a>
+    <a href="#account" data-nav>Аккаунт</a>
+    <a href="#theme" data-nav>Тема</a>
+  </nav>
+  <button class="burger" id="burger">☰</button>
+</header>
+<main id="top">
+
+<section id="universes">
+  <div class="blockhead">
+    <h2>Каталог вселенных</h2>
+    <button class="tog" id="togUni">+ Каталог вселенных</button>
+    <div id="uniOpen" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:12px">
+      <div class="cap" id="uniCap">Вселенные хранятся в этом браузере, а после входа — в облаке.</div>
+      <input class="search" id="uniSearch" placeholder="Поиск по вселенным...">
+      <div class="cap" id="uniCount"></div>
+      <form class="add" id="uniForm">
+        <input id="uName" placeholder="Название вселенной" required>
+        <select id="uType">
+          <option value="">Тип: не выбран</option><option>Игра</option><option>Книга</option><option>Аниме</option><option>Сериал</option><option>Другое</option>
+        </select>
+        <input id="uGenre" placeholder="Жанр">
+        <textarea id="uDesc" rows="3" placeholder="Сюжет"></textarea>
+        <textarea id="uOpin" rows="2" placeholder="Моё мнение"></textarea>
+        <label class="cap">Обложка: <input type="file" id="uCover" accept="image/*"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" type="submit" id="uSaveBtn">Добавить</button>
+          <button class="btn ghost" type="button" id="uCancelBtn" style="display:none">Отменить</button>
+        </div>
+      </form>
+      <div class="cards" id="uniCards"></div>
+    </div>
+  </div>
+</section>
+
+<section id="characters">
+  <div class="blockhead">
+    <h2>Каталог персонажей</h2>
+    <button class="tog" id="togChr">+ Каталог персонажей</button>
+    <div id="chrOpen" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:12px">
+      <div class="cap" id="chrCap">Герои с портретами и привязкой к вселенным.</div>
+      <input class="search" id="chrSearch" placeholder="Поиск по персонажам...">
+      <div class="cap" id="chrCount"></div>
+      <form class="add" id="chrForm">
+        <input id="cName" placeholder="Имя персонажа" required>
+        <select id="cUni"><option value="">Без вселенной</option></select>
+        <textarea id="cDesc" rows="3" placeholder="Описание"></textarea>
+        <textarea id="cOpin" rows="2" placeholder="Моё мнение"></textarea>
+        <label class="cap">Портрет: <input type="file" id="cPort" accept="image/*"></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" type="submit" id="cSaveBtn">Добавить</button>
+          <button class="btn ghost" type="button" id="cCancelBtn" style="display:none">Отменить</button>
+        </div>
+      </form>
+      <div class="cards" id="chrCards"></div>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="blockhead">
+    <h2>О проекте</h2>
+    <button class="tog" id="togAbout">+ О проекте</button>
+    <div id="aboutOpen" class="hidden about-body" style="width:100%">
+      <p>Каталог хранится в облаке Firebase: после входа список, мнения и кадры доступны с любого устройства. Без входа всё по-прежнему сохраняется в этом браузере и не пропадает после перезагрузки.</p>
+      <p><b>Этап 1 — сайт.</b> Готово: каталог, поиск, карточки, раскрытие по клику, вкладки сюжет / персонажи / кадры / мнение.</p>
+      <p><b>Этап 2 — удобное меню.</b> Готово: навигация сверху с подсветкой текущего раздела, на телефоне — выдвижное меню, плавная прокрутка к разделам.</p>
+      <p><b>Этап 3 — облако и аккаунты.</b> Готово: регистрация и вход по почте или через Google, список синхронизируется с базой Firebase в реальном времени.</p>
+      <p><b>Этап 4 — картинки.</b> Готово: обложка вселенной с телефона и вкладка «Скриншоты» с загрузкой картинок прямо из галереи.</p>
+      <p><b>Этап 5 — персонажи.</b> Готово: раздел с карточками героев, портретами и привязкой к вселенным.</p>
+      <p><b>Этап 6 — оформление и сжатие для удобного использования.</b> Готово</p>
+      <p><b>Этап 7 — на стадии разработки</b></p>
+      <p>По предложениям пишите на почту <a href="mailto:tvoivseleenue@gmail.com">tvoivseleenue@gmail.com</a></p>
+      <div class="rowacts">
+        <button class="btn ghost" id="expBtn">Экспорт списка</button>
+        <label class="btn ghost" style="text-align:center">Импорт списка<input type="file" id="impFile" accept=".json" style="display:none"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="account">
+  <h2>Аккаунт</h2>
+  <div class="cap" style="margin-bottom:12px">Вход с любого устройства — список хранится в облаке</div>
+  <form class="add" id="authForm">
+    <input id="aEmail" type="email" placeholder="Почта">
+    <input id="aPass" type="password" placeholder="Пароль">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="submit">Войти</button>
+      <button class="btn ghost" type="button" id="regBtn">Регистрация</button>
+      <button class="btn ghost" type="button" id="gBtn">Войти через Google</button>
+      <button class="btn danger" type="button" id="outBtn" style="display:none">Отмена входа</button>
+    </div>
+    <div class="cap" id="authMsg">Можно продолжить без входа — список сохранится только в этом браузере.</div>
+  </form>
+</section>
+
+<section id="theme">
+  <h2>Тема оформления</h2>
+  <div class="cap" style="margin-bottom:12px">Выбери оформление — выбор сохранится в этом браузере.</div>
+  <div class="themebtns">
+    <button class="btn ghost" data-th="dark">Тёмная</button>
+    <button class="btn ghost" data-th="light">Светлая</button>
+    <button class="btn ghost" data-th="blue">Голубая</button>
+    <button class="btn ghost" data-th="navy">Синяя</button>
+    <button class="btn ghost" data-th="purple-green">Фиолетово-зелёная</button>
+    <button class="btn ghost" data-th="gray-gold">Серо-золотая</button>
+  </div>
+</section>
+
+<div class="foot">Сайт вселенных · Этапы 1–7</div>
+</main>
+
+<div class="modal" id="charModal"><div class="win">
+  <button class="x" onclick="closeChar()">✕</button>
+  <img id="cmImg" style="width:120px;height:120px;object-fit:cover;border-radius:12px;background:var(--panel2)">
+  <h3 id="cmName" style="margin:10px 0 4px"></h3>
+  <div class="meta" id="cmUni"></div>
+  <p id="cmDesc" style="margin-top:10px;line-height:1.6"></p>
+  <p id="cmOpin" style="margin-top:10px;color:var(--muted);line-height:1.6"></p>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA5G5XJpYCQmzVlpBrwKTY1kwiNVEzfQyA",
+  authDomain: "your-vselennue.firebaseapp.com",
+  projectId: "your-vselennue",
+  storageBucket: "your-vselennue.firebasestorage.app",
+  messagingSenderId: "195833597248",
+  appId: "1:195833597248:web:c9846d70d6e533e443fea5",
+  measurementId: "G-V07VN9N45X"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let U=[], C=[];
+let openCards={}, openTabs={};
+let uniOpen=false, chrOpen=false, aboutOpen=false;
+let editU=null, editC=null;
+let user=null, docRef=null, lastSent='', unsub=null;
+
+const $=id=>document.getElementById(id);
+const esc=s=>(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2200);}
+
+/* --- хранение --- */
+function saveLocal(){localStorage.setItem('mv_state',JSON.stringify({universes:U,characters:C}));}
+function saveCloud(){
+  saveLocal();
+  if(user&&docRef){
+    const data=JSON.stringify({universes:U,characters:C});
+    if(data===lastSent)return;
+    lastSent=data;
+    docRef.set({data:data}).catch(()=>{});
+  }
+}
+function loadLocal(){
+  try{const st=JSON.parse(localStorage.getItem('mv_state')||'{}');U=st.universes||[];C=st.characters||[];}catch(e){U=[];C=[];}
+}
+function cloudInit(){
+  if(unsub){unsub();unsub=null;}
+  docRef=db.collection('users').doc(user.uid);
+  docRef.onSnapshot(s=>{
+    if(s.exists){
+      const d=s.data().data;
+      if(d){
+        const cur=JSON.stringify({universes:U,characters:C});
+        if(d!==cur&&d!==lastSent){
+          try{const st=JSON.parse(d);U=st.universes||[];C=st.characters||[];renderAll();saveLocal();lastSent=cur;}catch(e){}
+        }
+      }else{docRef.set({data:JSON.stringify({universes:U,characters:C})});}
+    }else{docRef.set({data:JSON.stringify({universes:U,characters:C})});}
+  });
+}
+function logAction(a,k,name){
+  if(user){
+    db.collection('modlog').add({email:user.email,a:a,k:k,name:name,ts:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
+  }
+}
+
+/* --- картинки --- */
+function compress(file,max,cb){
+  const img=new Image(), fr=new FileReader();
+  fr.onload=e=>{img.onload=()=>{
+    const c=document.createElement('canvas');
+    let w=img.width,h=img.height;
+    const k=Math.min(1,max/Math.max(w,h));
+    w=Math.round(w*k);h=Math.round(h*k);
+    c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    cb(c.toDataURL('image/jpeg',0.72));
+  };img.src=e.target.result;};
+  fr.readAsDataURL(file);
+}
+
+/* --- аккаунт --- */
+$('authForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  auth.signInWithEmailAndPassword($('aEmail').value.trim(),$('aPass').value).catch(err=>authMsg('Ошибка входа: '+err.code));
+});
+$('regBtn').onclick=()=>{
+  auth.createUserWithEmailAndPassword($('aEmail').value.trim(),$('aPass').value).catch(err=>authMsg('Ошибка регистрации: '+err.code));
+};
+$('gBtn').onclick=()=>{
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err=>authMsg('Ошибка входа: '+err.code));
+};
+$('outBtn').onclick=()=>{auth.signOut();};
+function authMsg(t){$('authMsg').textContent=t;}
+auth.onAuthStateChanged(u=>{
+  user=u;
+  if(u){
+    $('outBtn').style.display='';
+    authMsg('Вход выполнен: '+u.email+' — список синхронизируется с облаком.');
+    cloudInit();
+  }else{
+    $('outBtn').style.display='none';
+    authMsg('Можно продолжить без входа — список сохранится только в этом браузере.');
+    docRef=null;lastSent='';
+    loadLocal();renderAll();
+  }
+});
+
+/* --- вселенные: форма --- */
+$('uniForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('uName').value.trim(); if(!name)return;
+  const item={name:name,type:$('uType').value,genre:$('uGenre').value.trim(),desc:$('uDesc').value.trim(),opin:$('uOpin').value.trim(),cover:$('uCover').dataset.src||'',shots:[]};
+  if(editU){
+    const i=U.findIndex(x=>x.id===editU); if(i>-1){item.shots=U[i].shots||[];U[i]=Object.assign({id:editU},item);}
+    logAction('edit','universe',name);
+    toast('Изменения сохранены');
+  }else{
+    item.id='u'+Date.now();
+    U.unshift(item);
+    logAction('add','universe',name);
+    toast('Вселенная добавлена');
+  }
+  editU=null;$('uSaveBtn').textContent='Добавить';$('uCancelBtn').style.display='none';
+  $('uniForm').reset();delete $('uCover').dataset.src;
+  saveCloud();renderAll();
+});
+$('uCancelBtn').onclick=()=>{editU=null;$('uSaveBtn').textContent='Добавить';$('uCancelBtn').style.display='none';$('uniForm').reset();delete $('uCover').dataset.src;};
+$('uCover').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  compress(f,900,src=>{$('uCover').dataset.src=src;toast('Обложка готова');});
+});
+
+/* --- вселенные: рендер --- */
+function uniCard(u){
+  const open=openCards[u.id];
+  const tab=openTabs[u.id]||'plot';
+  const chrs=C.filter(c=>c.uni===u.name);
+  let body='';
+  const tp=(t)=>openTabs[u.id]===t?'act':'';
+  body+='<div class="tabs">'
+    +'<button class="tab '+tp('plot')+'" onclick="setTab(\''+u.id+'\',\'plot\')">Сюжет</button>'
+    +'<button class="tab '+tp('chars')+'" onclick="setTab(\''+u.id+'\',\'chars\')">Персонажи</button>'
+    +'<button class="tab '+tp('shots')+'" onclick="setTab(\''+u.id+'\',\'shots\')">Кадры</button>'
+    +'<button class="tab '+tp('opin')+'" onclick="setTab(\''+u.id+'\',\'opin\')">Мнение</button>'
+    +'</div>';
+  body+='<div class="tabpage '+(tab==='plot'?'act':'')+'" data-tp="plot">'+esc(u.desc?'<p>'+esc(u.desc)+'</p>':'')+(u.desc?'':'<div class="cap">Сюжет пока не описан.</div>')+'</div>';
+  body+='<div class="tabpage '+(tab==='chars'?'act':'')+'" data-tp="chars">';
+  body+=chrs.length?chrs.map(c=>'<span class="chrlink" onclick="openChar(\''+c.id+'\')">'+esc(c.name)+'</span>').join(''):'<div class="cap">Персонажи этой вселенной появятся здесь.</div>';
+  body+='</div>';
+  body+='<div class="tabpage '+(tab==='shots'?'act':'')+'" data-tp="shots">'
+    +'<label class="btn mini ghost" style="display:inline-block">+ Добавить кадры<input type="file" multiple accept="image/*" onchange="addShots(\''+u.id+'\',this)" style="display:none"></label>'
+    +'<div class="shots">'+(u.shots||[]).map((s,i)=>'<span class="shotwrap"><img src="'+s+'"><button class="shotdel" onclick="delShot(\''+u.id+'\','+i+')">✕</button></span>').join('')+'</div>'
+    +'</div>';
+  body+='<div class="tabpage '+(tab==='opin'?'act':'')+'" data-tp="opin"><textarea rows="3" placeholder="Напиши своё мнение..." oninput="setOpin(\''+u.id+'\',this.value)">'+esc(u.opin||'')+'</textarea></div>';
+  body+='<div class="rowacts"><button class="btn mini ghost" onclick="startEditU(\''+u.id+'\')">Изменить</button><button class="btn mini danger" onclick="delU(\''+u.id+'\')">Удалить</button></div>';
+  const head='<img class="thumb" src="'+(u.cover||'')+'" alt="">'
+    +'<div><b>'+esc(u.name)+'</b><div class="meta">'
+    +(u.type?'<span class="badge">'+esc(u.type)+'</span>':'')
+    +(u.genre?'<span class="badge">'+esc(u.genre)+'</span>':'')
+    +'</div><div class="meta">'+esc((u.desc||'').slice(0,60))+((u.desc||'').length>60?'…':'')+'</div></div>';
+  return '<div class="card'+(open?' open':'')+'" id="card-'+u.id+'"><div class="cardhead" onclick="toggleU(\''+u.id+'\')">'+head+'</div><div class="cardbody">'+body+'</div></div>';
+}
+function renderUni(){
+  const q=($('uniSearch').value||'').toLowerCase();
+  const list=U.filter(u=>!q||u.name.toLowerCase().includes(q)||(u.genre||'').toLowerCase().includes(q)||(u.desc||'').toLowerCase().includes(q));
+  $('uniCards').innerHTML=list.map(uniCard).join('')||'<div class="cap">Пока пусто — добавь первую вселенную.</div>';
+  $('uniCount').textContent='Вселенных: '+U.length+(q?' (найдено: '+list.length+')':'');
+  $('uniOpen').classList.toggle('hidden',!uniOpen);
+  $('uniCap').classList.toggle('hidden',!uniOpen);
+  $('togUni').textContent=uniOpen?'− Свернуть каталог':'+ Каталог вселенных';
+  refreshUniSelect();
+}
+function refreshUniSelect(){
+  const sel=$('cUni');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">Без вселенной</option>'+U.map(u=>'<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>').join('');
+  if(prev)sel.value=prev;
+}
+function toggleU(id){openCards[id]=!openCards[id];renderUni();}
+function setTab(id,t){openTabs[id]=t;renderUni();}
+function setOpin(id,v){const u=U.find(x=>x.id===id);if(u){u.opin=v;saveCloud();}}
+function addShots(id,inp){
+  const u=U.find(x=>x.id===id);if(!u)return;
+  u.shots=u.shots||[];
+  const files=[...inp.files];
+  files.forEach(f=>compress(f,800,src=>{u.shots.push(src);saveCloud();renderUni();}));
+  inp.value='';
+}
+function delShot(id,i){const u=U.find(x=>x.id===id);if(u){u.shots.splice(i,1);saveCloud();renderUni();}}
+function startEditU(id){
+  const u=U.find(x=>x.id===id);if(!u)return;
+  editU=id;
+  $('uName').value=u.name;$('uType').value=u.type||'';$('uGenre').value=u.genre||'';
+  $('uDesc').value=u.desc||'';$('uOpin').value=u.opin||'';
+  if(u.cover)$('uCover').dataset.src=u.cover;else delete $('uCover').dataset.src;
+  $('uSaveBtn').textContent='Сохранить изменения';$('uCancelBtn').style.display='';
+  uniOpen=true;renderUni();$('universes').scrollIntoView();
+}
+function delU(id){
+  const u=U.find(x=>x.id===id);if(!u)return;
+  if(!confirm('Удалить вселенную «'+u.name+'»?'))return;
+  U=U.filter(x=>x.id!==id);
+  logAction('del','universe',u.name);
+  saveCloud();renderAll();toast('Вселенная удалена');
+}
+
+/* --- персонажи --- */
+$('chrForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('cName').value.trim();if(!name)return;
+  const item={name:name,uni:$('cUni').value,desc:$('cDesc').value.trim(),opin:$('cOpin').value.trim(),port:$('cPort').dataset.src||''};
+  if(editC){
+    const i=C.findIndex(x=>x.id===editC);if(i>-1)C[i]=Object.assign({id:editC},item);
+    logAction('edit','character',name);
+    toast('Изменения сохранены');
+  }else{
+    item.id='c'+Date.now();
+    C.unshift(item);
+    logAction('add','character',name);
+    toast('Персонаж добавлен');
+  }
+  editC=null;$('cSaveBtn').textContent='Добавить';$('cCancelBtn').style.display='none';
+  $('chrForm').reset();delete $('cPort').dataset.src;
+  saveCloud();renderAll();
+});
+$('cCancelBtn').onclick=()=>{editC=null;$('cSaveBtn').textContent='Добавить';$('cCancelBtn').style.display='none';$('chrForm').reset();delete $('cPort').dataset.src;};
+$('cPort').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  compress(f,600,src=>{$('cPort').dataset.src=src;toast('Портрет готов');});
+});
+function chrCard(c){
+  const open=openCards[c.id];
+  const head=(c.port?'<img class="thumb" src="'+c.port+'">':'<div class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)">🙂</div>')
+    +'<div><b>'+esc(c.name)+'</b><div class="meta">'+(c.uni?'<span class="badge">'+esc(c.uni)+'</span>':'<span class="badge">Без вселенной</span>')+'</div>'
+    +'<div class="meta">'+esc((c.desc||'').slice(0,60))+((c.desc||'').length>60?'…':'')+'</div></div>';
+  const body='<div style="line-height:1.6">'+(c.desc?esc(c.desc):'<div class="cap">Описание пока не заполнено.</div>')+'</div>'
+    +'<div style="margin-top:8px;color:var(--muted);line-height:1.6">'+(c.opin?'Мнение: '+esc(c.opin):'')+'</div>'
+    +'<div class="rowacts"><button class="btn mini ghost" onclick="startEditC(\''+c.id+'\')">Изменить</button><button class="btn mini danger" onclick="delC(\''+c.id+'\')">Удалить</button></div>';
+  return '<div class="card'+(open?' open':'')+'"><div class="cardhead" onclick="toggleC(\''+c.id+'\')">'+head+'</div><div class="cardbody">'+body+'</div></div>';
+}
+function renderChr(){
+  const q=($('chrSearch').value||'').toLowerCase();
+  const list=C.filter(c=>!q||c.name.toLowerCase().includes(q)||(c.uni||'').toLowerCase().includes(q)||(c.desc||'').toLowerCase().includes(q));
+  $('chrCards').innerHTML=list.map(chrCard).join('')||'<div class="cap">Пока пусто — добавь первого героя.</div>';
+  $('chrCount').textContent='Персонажей: '+C.length+(q?' (найдено: '+list.length+')':'');
+  $('chrOpen').classList.toggle('hidden',!chrOpen);
+  $('chrCap').classList.toggle('hidden',!chrOpen);
+  $('togChr').textContent=chrOpen?'− Свернуть каталог':'+ Каталог персонажей';
+}
+function toggleC(id){openCards[id]=!openCards[id];renderChr();}
+function startEditC(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  editC=id;
+  $('cName').value=c.name;$('cUni').value=c.uni||'';$('cDesc').value=c.desc||'';$('cOpin').value=c.opin||'';
+  if(c.port)$('cPort').dataset.src=c.port;else delete $('cPort').dataset.src;
+  $('cSaveBtn').textContent='Сохранить изменения';$('cCancelBtn').style.display='';
+  chrOpen=true;renderChr();$('characters').scrollIntoView();
+}
+function delC(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  if(!confirm('Удалить персонажа «'+c.name+'»?'))return;
+  C=C.filter(x=>x.id!==id);
+  logAction('del','character',c.name);
+  saveCloud();renderAll();toast('Персонаж удалён');
+}
+function openChar(id){
+  const c=C.find(x=>x.id===id);if(!c)return;
+  $('cmImg').src=c.port||'';
+  $('cmName').textContent=c.name;
+  $('cmUni').textContent=c.uni?('Вселенная: '+c.uni):'Без вселенной';
+  $('cmDesc').textContent=c.desc||'';
+  $('cmOpin').textContent=c.opin?('Мнение: '+c.opin):'';
+  $('charModal').classList.add('open');
+}
+function closeChar(){$('charModal').classList.remove('open');}
+
+/* --- сворачивание --- */
+$('togUni').onclick=()=>{uniOpen=!uniOpen;renderUni();};
+$('togChr').onclick=()=>{chrOpen=!chrOpen;renderChr();};
+$('togAbout').onclick=()=>{aboutOpen=!aboutOpen;$('aboutOpen').classList.toggle('hidden',!aboutOpen);$('togAbout').textContent=aboutOpen?'− Свернуть':'+ О проекте';};
+
+/* --- поиск --- */
+$('uniSearch').addEventListener('input',renderUni);
+$('chrSearch').addEventListener('input',renderChr);
+
+/* --- экспорт / импорт --- */
+$('expBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({universes:U,characters:C},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my_vseleniye.json';a.click();
+};
+$('impFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=ev=>{
+    try{
+      const st=JSON.parse(ev.target.result);
+      if(st.universes)U=st.universes;
+      if(st.characters)C=st.characters;
+      saveCloud();renderAll();toast('Список импортирован');
+    }catch(err){toast('Не удалось прочитать файл');}
+  };
+  fr.readAsText(f);
+});
+
+/* --- темы --- */
+document.querySelectorAll('[data-th]').forEach(b=>{
+  b.onclick=()=>{
+    document.body.dataset.theme=b.dataset.th;
+    localStorage.setItem('mv_theme',b.dataset.th);
+  };
+});
+if(localStorage.getItem('mv_theme'))document.body.dataset.theme=localStorage.getItem('mv_theme');
+
+/* --- меню --- */
+$('burger').onclick=()=>$('nav').classList.toggle('open');
+document.querySelectorAll('[data-nav]').forEach(a=>{
+  a.onclick=()=>{
+    document.querySelectorAll('[data-nav]').forEach(x=>x.classList.remove('act'));
+    a.classList.add('act');
+    $('nav').classList.remove('open');
+  };
+});
+
+function renderAll(){renderUni();renderChr();}
+loadLocal();
+if(localStorage.getItem('mv_theme'))document.body.dataset.theme=localStorage.getItem('mv_theme');
+renderAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал действий</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#0c1220;--panel:#141c2e;--panel2:#1a2438;--text:#eaf1ff;--muted:#8fa3c7;--acc:#3fd0ff;--acc2:#3d6bff;--border:#2a3a5c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;padding:20px 16px}
+h1{font-size:28px;margin-bottom:6px}
+.sub{color:var(--muted);margin-bottom:20px}
+input{display:block;width:100%;max-width:420px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;margin-bottom:10px}
+button{font-family:inherit;padding:11px 20px;border-radius:10px;border:none;background:var(--acc2);color:#fff;font-weight:600;cursor:pointer;font-size:15px}
+button.ghost{background:none;border:1px solid var(--border);color:var(--acc)}
+.err{color:#ff8f8f;margin-top:8px}
+.uid{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:18px;word-break:break-all}
+.uid b{color:var(--acc)}
+#back{margin-bottom:16px}
+.mailcard{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px;cursor:pointer}
+.mailcard b{font-size:17px}
+.mailcard .cnt{color:var(--muted);font-size:13px;margin-top:4px}
+.entry{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.entry b{color:var(--acc)}
+.entry .t{color:var(--muted);font-size:13px;margin-top:4px}
+.empty{color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>Журнал действий</h1>
+<div class="sub">Только добавление, изменение и удаление вселенных и персонажей</div>
+
+<div id="loginbox">
+  <input id="em" type="email" placeholder="Почта">
+  <input id="pw" type="password" placeholder="Пароль">
+  <button onclick="login()">Войти</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="panel" style="display:none">
+  <div class="uid">Ваш UID: <b id="uid"></b></div>
+  <button id="back" class="ghost" style="display:none" onclick="cur=null;render()">← Все пользователи</button>
+  <div id="list"></div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA5G5XJpYCQmzVlpBrwKTY1kwiNVEzfQyA",
+  authDomain: "your-vselennue.firebaseapp.com",
+  projectId: "your-vselennue",
+  storageBucket: "your-vselennue.firebasestorage.app",
+  messagingSenderId: "195833597248",
+  appId: "1:195833597248:web:c9846d70d6e533e443fea5",
+  measurementId: "G-V07VN9N45X"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const ACT={add:'добавил вселенную',edit:'изменил вселенную',del:'удалил вселенную',addc:'добавил персонажа',editc:'изменил персонажа',delc:'удалил персонажа'};
+let entries=[],cur=null;
+
+function login(){
+  auth.signInWithEmailAndPassword(document.getElementById('em').value.trim(),document.getElementById('pw').value)
+    .catch(e=>document.getElementById('err').textContent='Ошибка входа: '+e.code);
+}
+auth.onAuthStateChanged(u=>{
+  if(u){
+    document.getElementById('loginbox').style.display='none';
+    document.getElementById('panel').style.display='';
+    document.getElementById('uid').textContent=u.uid;
+    db.collection('modlog').orderBy('ts','desc').onSnapshot(s=>{
+      entries=s.docs.map(d=>{
+        const v=d.data();
+        return {email:v.email,a:v.a,k:v.k,name:v.name,ts:v.ts&&v.ts.toDate?v.ts.toDate():null};
+      });
+      render();
+    },err=>{
+      document.getElementById('list').innerHTML='<div class="empty">Нет доступа к журналу: '+err.code+'. Проверь правила Firestore.</div>';
+    });
+  }else{
+    document.getElementById('loginbox').style.display='';
+    document.getElementById('panel').style.display='none';
+    document.getElementById('err').textContent='';
+  }
+});
+function fmt(ts){
+  if(!ts)return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(ts.getDate())+'.'+p(ts.getMonth()+1)+'.'+String(ts.getFullYear()).slice(2)+', '+p(ts.getHours())+':'+p(ts.getMinutes());
+}
+function render(){
+  const list=document.getElementById('list');
+  if(cur===null){
+    const groups={};
+    entries.forEach(e=>{groups[e.email]=(groups[e.email]||0)+1;});
+    const emails=Object.keys(groups);
+    list.innerHTML=emails.length?emails.map(m=>'<div class="mailcard" onclick="cur=\''+m+'\';render()"><b>'+m+'</b><div class="cnt">Действий: '+groups[m]+'</div></div>').join(''):'<div class="empty">Записей пока нет. Добавь вселенную или персонажа на сайте — запись появится здесь.</div>';
+    document.getElementById('back').style.display='none';
+  }else{
+    const rows=entries.filter(e=>e.email===cur);
+    list.innerHTML=rows.length?rows.map(e=>{
+      const verb=(ACT[e.a]||e.a);
+      const kind=e.k==='character'?' (персонаж: ':' (вселенная: ';
+      return '<div class="entry"><b>'+e.email+'</b> — '+verb+kind+(e.name||'')+')<div class="t">'+fmt(e.ts)+'</div></div>';
+    }).join(''):'<div class="empty">У этого пользователя пока нет записей.</div>';
+    document.getElementById('back').style.display='';
+  }
+}
+</script>
+</body>
+</html>
