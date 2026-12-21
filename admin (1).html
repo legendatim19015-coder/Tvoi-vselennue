@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Журнал действий — Мои вселенные</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1526;--panel:#131d33;--panel2:#1a2745;--text:#e8eefc;--muted:#8ea2c9;--accent:#57d4ff;--border:#2a3a5e}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin-bottom:6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card .email{font-weight:700;font-size:17px}
+.card .cnt{color:var(--muted);font-size:14px;margin-top:4px}
+.entry{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.entry b{font-size:17px}
+.entry .m{color:var(--muted);font-size:14px}
+.btn{background:var(--accent);color:#08131f;border:none;border-radius:12px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:6px 8px 6px 0}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--border)}
+.hidden{display:none!important}
+input[type=email],input[type=password]{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:12px 14px;font-size:16px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Журнал действий</h1>
+  <div class="sub">Только добавление, изменение и удаление вселенных и персонажей</div>
+  <div id="loginBox">
+    <input type="email" id="aEmail" placeholder="Почта">
+    <input type="password" id="aPass" placeholder="Пароль">
+    <button class="btn" id="aLogin">Войти</button>
+    <div class="sub" id="aMsg"></div>
+  </div>
+  <div id="panel" class="hidden">
+    <div class="sub">Ваш UID: <b id="uidShow"></b> — его нужно вписать в правила Firestore, чтобы журнал открылся.</div>
+    <button class="btn ghost" id="backBtn">← Все пользователи</button>
+    <button class="btn ghost" id="outBtn">Выйти</button>
+    <div id="list" style="margin-top:14px"></div>
+  </div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== Тот же firebaseConfig, что и на сайте =====
+const firebaseConfig = {
+  apiKey: "ВАШ_API_KEY",
+  authDomain: "ВАШ_ПРОЕКТ.firebaseapp.com",
+  projectId: "ВАШ_ПРОЕКТ",
+  storageBucket: "ВАШ_ПРОЕКТ.appspot.com",
+  messagingSenderId: "ВАШ_ID",
+  appId: "ВАШ_APP_ID"
+};
+try{firebase.initializeApp(firebaseConfig);}catch(e){}
+const auth=firebase.auth(), db=firebase.firestore();
+let entries=[], viewAll=true, currentEmail=null;
+const $=id=>document.getElementById(id);
+$('aLogin').onclick=()=>auth.signInWithEmailAndPassword($('aEmail').value.trim(),$('aPass').value).catch(e=>{$('aMsg').textContent='Ошибка входа: '+e.code;});
+$('outBtn').onclick=()=>auth.signOut();
+$('backBtn').onclick=()=>{viewAll=true;currentEmail=null;render();};
+auth.onAuthStateChanged(u=>{
+  if(!u){$('loginBox').classList.remove('hidden');$('panel').classList.add('hidden');return;}
+  $('loginBox').classList.add('hidden');$('panel').classList.remove('hidden');
+  $('uidShow').textContent=u.uid;
+  db.collection('modlog').orderBy('ts','desc').onSnapshot(snap=>{
+    entries=snap.docs.map(d=>d.data());
+    render();
+  },err=>{$('list').innerHTML='<div class="entry">Нет доступа к журналу. Вставьте свой UID в правила Firestore (Rules) и нажмите Publish.</div>';});
+});
+function fmt(ts){const d=new Date(ts);const p=n=>String(n).padStart(2,'0');return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)+', '+p(d.getHours())+':'+p(d.getMinutes());}
+function render(){
+  if(viewAll){const map={};entries.forEach(e=>{const k=e.email||'(без почты)';map[k]=(map[k]||0)+1;});
+    const emails=Object.keys(map);
+    $('list').innerHTML=emails.length?'':'<div class="entry">Записей пока нет. Добавьте вселенную на сайте.</div>';
+    emails.sort((a,b)=>map[b]-map[a]).forEach(em=>{const d=document.createElement('div');d.className='card';
+      d.innerHTML='<div class="email"></div><div class="cnt"></div>';
+      d.querySelector('.email').textContent=em;d.querySelector('.cnt').textContent='Действий: '+map[em];
+      d.onclick=()=>{viewAll=false;currentEmail=em;render();};$('list').appendChild(d);});
+  }else{
+    $('list').innerHTML='<div class="entry" style="cursor:default"><b>'+currentEmail.replace(/</g,'&lt;')+'</b></div>';
+    const list=entries.filter(e=>(e.email||'(без почты)')===currentEmail);
+    if(!list.length)$('list').innerHTML+='<div class="entry">Записей пока нет.</div>';
+    list.forEach(e=>{const d=document.createElement('div');d.className='entry';
+      d.innerHTML='<b></b> — <span class="m"></span><div class="m"></div>';
+      d.querySelector('b').textContent=e.email||'(без почты)';
+      d.querySelectorAll('.m')[0].textContent=e.action+' ('+(e.target?e.target.replace(/</g,'&lt;'):'—')+')';
+      d.querySelectorAll('.m')[1].textContent=fmt(e.ts);$('list').appendChild(d);});
+  }
+}
+</script>
+</body>
+</html>
