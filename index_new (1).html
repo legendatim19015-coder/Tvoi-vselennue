@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои вселенные</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:#141b30; --panel2:#1b2440; --line:#2a3558;
+  --ink:#eaf0ff; --dim:#9aa8cc; --acc:#4fd8e8; --acc2:#f5c26b; --good:#57d68a; --bad:#ef7a86;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg); color:var(--ink); font-family:"PT Sans",Arial,sans-serif; line-height:1.55}
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background-image:radial-gradient(1.5px 1.5px at 12% 22%, #cfe3ff 99%, transparent),
+  radial-gradient(1px 1px at 34% 8%, #9fc7ff 99%, transparent),
+  radial-gradient(1.5px 1.5px at 58% 30%, #ffe9c2 99%, transparent),
+  radial-gradient(1px 1px at 76% 12%, #bfe8ff 99%, transparent),
+  radial-gradient(1.5px 1.5px at 88% 40%, #cfe3ff 99%, transparent),
+  radial-gradient(1px 1px at 22% 55%, #9fc7ff 99%, transparent),
+  radial-gradient(1px 1px at 66% 62%, #ffe9c2 99%, transparent),
+  radial-gradient(1.5px 1.5px at 45% 78%, #cfe3ff 99%, transparent),
+  radial-gradient(1px 1px at 90% 74%, #bfe8ff 99%, transparent);}
+.wrap{max-width:1020px; margin:0 auto; padding:0 18px}
+/* шапка */
+header{position:sticky; top:0; z-index:10; background:rgba(11,16,32,.92); border-bottom:1px solid var(--line); backdrop-filter:blur(6px)}
+.bar{display:flex; align-items:center; gap:14px; padding:12px 0}
+.logo{display:flex; align-items:center; gap:9px; color:var(--ink); text-decoration:none; font-weight:700; font-size:19px}
+.logo svg{width:26px; height:26px; fill:var(--acc)}
+nav{display:flex; gap:4px; margin-left:auto}
+nav a{color:var(--dim); text-decoration:none; padding:8px 13px; border-radius:9px; font-size:15px; transition:.2s}
+nav a:hover{color:var(--ink); background:var(--panel2)}
+nav a.act{color:var(--bg); background:var(--acc); font-weight:700}
+nav .soon{font-size:11px; border:1px solid var(--line); border-radius:20px; padding:1px 6px; margin-left:5px; color:var(--dim)}
+#burger{display:none; background:none; border:1px solid var(--line); color:var(--ink); font-size:20px; border-radius:9px; padding:6px 11px; cursor:pointer; margin-left:auto}
+@media(max-width:760px){
+  #burger{display:block}
+  nav{display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px 14px}
+  nav.open{display:flex}
+}
+/* экраны */
+section{padding:46px 0 10px; scroll-margin-top:70px}
+h1{font-size:clamp(30px,6vw,44px); line-height:1.15}
+h1 em{color:var(--acc); font-style:normal}
+.kicker{color:var(--acc2); font-size:14px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:10px}
+.lead{color:var(--dim); max-width:600px; margin:12px 0 22px; font-size:17px}
+h2{font-size:25px; margin-bottom:6px}
+.sub{color:var(--dim); margin-bottom:22px}
+/* поиск и статистика */
+.searchrow{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+#q{flex:1 1 260px; max-width:420px; background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:11px; padding:12px 15px; font-size:16px; outline:none; transition:.2s}
+#q:focus{border-color:var(--acc)}
+.stats{display:flex; gap:10px; flex-wrap:wrap}
+.stat{background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:8px 14px; font-size:14px; color:var(--dim)}
+.stat b{color:var(--ink); font-size:17px; margin-right:5px}
+/* карточки */
+#grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px}
+@media(max-width:760px){#grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){#grid{grid-template-columns:1fr}}
+.card{position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; cursor:pointer; transition:.25s; transform:translateY(14px); opacity:0}
+.card.vis{transform:none; opacity:1}
+.card:hover{border-color:var(--acc); transform:translateY(-3px)}
+.card.opened{border-color:var(--acc); background:var(--panel2)}
+.card h3{font-size:17px; margin:9px 30px 4px 46px}
+.card p{color:var(--dim); font-size:14px; margin-left:46px}
+.tbadge{position:absolute; top:16px; left:14px; width:26px; height:26px; border-radius:8px; background:var(--panel2); display:flex; align-items:center; justify-content:center}
+.tbadge svg{width:15px; height:15px; fill:var(--acc)}
+.del{position:absolute; top:10px; right:10px; width:26px; height:26px; border-radius:8px; border:1px solid transparent; background:none; color:var(--dim); font-size:15px; cursor:pointer; opacity:0; transition:.2s}
+.card:hover .del{opacity:1}
+.del:hover{color:var(--bad); border-color:var(--bad)}
+@media(max-width:760px){.del{opacity:.7}}
+/* панель вселенной */
+#detail{margin-top:18px; background:var(--panel2); border:1px solid var(--acc); border-radius:16px; padding:20px; display:none}
+#detail.show{display:block}
+#dtitle{font-size:21px; margin-bottom:2px}
+#dmeta{color:var(--dim); font-size:14px; margin-bottom:14px}
+.tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px}
+.tab{background:none; border:1px solid var(--line); color:var(--dim); border-radius:20px; padding:7px 15px; font-size:14px; cursor:pointer; font-family:inherit; transition:.2s}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--acc); border-color:var(--acc); color:var(--bg); font-weight:700}
+.pane{display:none}
+.pane.on{display:block}
+.pane p{white-space:pre-wrap; color:var(--ink)}
+.pane .muted{color:var(--dim)}
+textarea, input[type=text]{background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:11px; padding:11px 13px; font-size:15px; font-family:inherit; outline:none; width:100%; transition:.2s}
+textarea:focus, input:focus{border-color:var(--acc)}
+textarea{min-height:110px; resize:vertical}
+.frow{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:flex-start}
+button.btn{background:var(--acc); color:var(--bg); border:none; border-radius:11px; padding:11px 20px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; transition:.2s}
+button.btn:hover{filter:brightness(1.12)}
+button.btn.ghost{background:none; border:1px solid var(--line); color:var(--dim); font-weight:400}
+button.btn.ghost:hover{color:var(--ink); border-color:var(--acc)}
+#framebox{display:flex; flex-direction:column; gap:12px; margin-top:6px}
+#framebox img{max-width:100%; max-height:300px; border-radius:12px; border:1px solid var(--line)}
+.fitem{display:flex; gap:10px; align-items:flex-start}
+.fitem button{background:none; border:1px solid var(--line); color:var(--dim); border-radius:9px; padding:6px 10px; cursor:pointer; font-size:13px}
+.fitem button:hover{color:var(--bad); border-color:var(--bad)}
+/* формы */
+.form{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; max-width:640px}
+.form label{display:block; font-size:14px; color:var(--dim); margin:14px 0 6px}
+.form label:first-child{margin-top:0}
+select{background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:11px; padding:11px 13px; font-size:15px; font-family:inherit; width:100%}
+#formmsg{margin-top:12px; color:var(--good); font-size:14px; min-height:20px}
+/* аккаунт */
+.plan{border-left:3px solid var(--acc); padding:2px 0 2px 16px; margin:14px 0; color:var(--dim)}
+.plan b{color:var(--ink)}
+.steps{margin:14px 0 0 18px; color:var(--dim)}
+.steps li{margin:8px 0}
+.steps code{background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:1px 7px; font-size:14px; color:var(--acc2)}
+.note{margin-top:18px; font-size:14px; color:var(--dim)}
+footer{margin-top:50px; border-top:1px solid var(--line); padding:20px 0 30px; color:var(--dim); font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important} .card{transform:none; opacity:1}}
+
+.empty{border:1px dashed var(--line); border-radius:14px; padding:28px 20px; text-align:center; color:var(--dim)}
+.empty b{display:block; font-size:19px; margin-bottom:6px; color:var(--ink)}
+.btn.ghost{background:transparent; color:var(--acc); border:1px solid var(--line); display:inline-flex; align-items:center; cursor:pointer}
+.btn.ghost:hover{border-color:var(--acc)}
+input[type=file]#importfile{display:none}
+
+input[type=email],input[type=password]{background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:11px; padding:11px 13px; font-size:15px; font-family:inherit; width:100%}
+input[type=email]:focus,input[type=password]:focus{border-color:var(--acc); outline:none}
+.authbox{display:grid; gap:10px; max-width:430px}
+#acc-user p{margin-bottom:10px}
+#acc-user .btn{margin-top:4px}
+
+/* обложки и скриншоты */
+.covpic{position:absolute;top:14px;left:12px;width:40px;height:54px;border-radius:8px;border:1px solid var(--line);object-fit:cover;background:var(--panel2)}
+#dcover{margin:4px 0 12px}
+#dcover img{max-width:100%;max-height:240px;border-radius:12px;border:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.shots{grid-template-columns:repeat(3,1fr)}}
+.shotw{position:relative}
+.shotw img{width:100%;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.shotdel{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:8px;border:1px solid rgba(255,255,255,.35);background:rgba(11,16,32,.65);color:#fff;font-size:12px;cursor:pointer;line-height:1}
+.shotdel:hover{color:var(--bad);border-color:var(--bad)}
+#lightbox{position:fixed;inset:0;background:rgba(5,8,18,.93);display:none;align-items:center;justify-content:center;z-index:60;padding:18px;cursor:zoom-out}
+#lightbox.on{display:flex}
+#lightbox img{max-width:100%;max-height:92vh;border-radius:12px}
+/* персонажи */
+.chipsel{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit;transition:.2s}
+.chip:hover{color:var(--ink);border-color:var(--acc)}
+.chip.sel{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+.cavatar{width:48px;height:48px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;color:var(--acc);overflow:hidden;flex:0 0 auto}
+.cavatar img{width:100%;height:100%;object-fit:cover}
+.cavatar.big{width:88px;height:88px;font-size:30px}
+#cdetail{margin-top:18px;background:var(--panel2);border:1px solid var(--acc);border-radius:16px;padding:20px;display:none}
+#cdetail.show{display:block}
+#cdetail h3{font-size:21px;margin-bottom:2px}
+#cdetail .muted{color:var(--dim);font-size:14px}
+#cdetail p{white-space:pre-wrap}
+#f-coverprev,#c-photoprev{max-width:120px;max-height:120px;border-radius:12px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#home">
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2L21 9.3l-4.8 4.1 1.5 6.3L12 16.4 6.3 19.7l1.5-6.3L3 9.3l6.6-1.1z"/></svg>
+      Мои вселенные
+    </a>
+    <button id="burger" aria-label="Меню">☰</button>
+    <nav id="nav">
+      <a href="#home" class="act">Главная</a>
+      <a href="#universes">Вселенные</a>
+      <a href="#chars">Персонажи</a>
+      <a href="#add">Добавить</a>
+      <a href="#about">О проекте</a>
+      <a href="#account">Аккаунт</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="home">
+  <div class="kicker">Личный каталог</div>
+  <h1>Вселенные, которые я <em>люблю</em></h1>
+  <p class="lead">Список любимых вселенных: игры, аниме, книги и сериалы. Нажми на карточку — раскроется лист с сюжетом, персонажами, кадрами и моим мнением.</p>
+  <div class="searchrow">
+    <input id="q" type="text" placeholder="Поиск: название, жанр, тип…" aria-label="Поиск вселенных">
+    <div class="stats">
+      <span class="stat"><b id="cnt">0</b>всего</span>
+      <span class="stat"><b id="cntmine">0</b>моих</span>
+    </div>
+  </div>
+</section>
+
+<section id="universes">
+  <h2>Каталог</h2>
+  <p class="sub">Клик по карточке открывает её лист. Крестик в углу удаляет вселенную.</p>
+  <div id="grid"></div>
+  <div id="detail" aria-live="polite">
+    <h3 id="dtitle"></h3>
+    <p id="dmeta"></p>
+    <div id="dcover"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="p-plot">Сюжет</button>
+      <button class="tab" data-p="p-chars">Персонажи</button>
+      <button class="tab" data-p="p-frames">Кадры</button>
+      <button class="tab" data-p="p-shots">Скриншоты</button>
+      <button class="tab" data-p="p-opinion">Моё мнение</button>
+    </div>
+    <div class="pane on" id="p-plot"><p id="dplot"></p></div>
+    <div class="pane" id="p-chars">
+      <div id="dcharsbox" style="margin-bottom:12px"></div>
+      <p id="dchars" class="muted"></p>
+    </div>
+    <div class="pane" id="p-frames">
+      <p class="muted" style="margin-bottom:10px">Вставь ссылку на картинку — она появится здесь и сохранится в этом браузере.</p>
+      <div class="frow"><input type="text" id="frameurl" placeholder="https://… ссылка на кадр"><button class="btn" id="addframe">Добавить кадр</button></div>
+      <div id="framebox"></div>
+    </div>
+    <div class="pane" id="p-shots">
+      <p class="muted" style="margin-bottom:10px">Скриншоты загружаются прямо с телефона: браузер сожмёт картинку и сохранит её в облаке вместе со вселенной. До 8 штук на вселенную.</p>
+      <div class="frow"><label class="btn ghost" for="shotfile" style="cursor:pointer">Добавить скриншот</label><input type="file" id="shotfile" accept="image/*" multiple hidden><span id="shotmsg" style="color:var(--dim);font-size:13px"></span></div>
+      <div id="shotbox" class="shots"></div>
+    </div>
+    <div class="pane" id="p-opinion">
+      <textarea id="optext" placeholder="Что зацепило, почему люблю, что вспомнилось…"></textarea>
+      <div class="frow"><button class="btn" id="saveop">Сохранить мнение</button><span id="opmsg" style="color:var(--good);font-size:14px"></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="chars">
+  <h2>Персонажи</h2>
+  <p class="sub">Карточки любимых героев с портретом и привязкой к вселенным.</p>
+  <div class="searchrow" style="margin-bottom:14px">
+    <input id="cq" type="text" placeholder="Поиск: имя, роль, вселенная…" aria-label="Поиск персонажей">
+    <div class="stats"><span class="stat"><b id="cntchars">0</b>персонажей</span></div>
+  </div>
+  <div id="cgrid"></div>
+  <div id="cdetail" aria-live="polite">
+    <div id="cinfo"></div>
+    <div class="frow">
+      <button class="btn ghost" id="cphoto-btn" type="button">Сменить портрет</button>
+      <button class="btn ghost" id="cdel" type="button" style="color:var(--bad);border-color:var(--bad)">Удалить персонажа</button>
+    </div>
+    <input type="file" id="cphotofile" accept="image/*" hidden>
+  </div>
+  <h2 style="margin-top:34px">Добавить персонажа</h2>
+  <p class="sub">Портрет можно взять с телефона — он сохранится в облаке вместе с персонажем.</p>
+  <form class="form" id="charform">
+    <label for="c-name">Имя</label>
+    <input type="text" id="c-name" required>
+    <label for="c-role">Роль</label>
+    <select id="c-role">
+      <option>Главный герой</option><option>Друг героя</option><option>Антагонист</option>
+      <option>Второстепенный</option><option>Просто нравится</option><option>Другое</option>
+    </select>
+    <label>Вселенные — нажми на названия, чтобы привязать персонажа:</label>
+    <div id="uni-chips" class="chipsel"></div>
+    <label for="c-desc">Описание</label>
+    <textarea id="c-desc" placeholder="Кто это, чем запомнился, любимая фраза…"></textarea>
+    <label for="c-photofile">Портрет — картинка с телефона (необязательно)</label>
+    <div class="frow" style="align-items:center">
+      <label class="btn ghost" for="c-photofile" style="cursor:pointer">Выбрать портрет</label>
+      <input type="file" id="c-photofile" accept="image/*" hidden>
+      <img id="c-photoprev" alt="" style="display:none">
+    </div>
+    <div class="frow"><button class="btn" type="submit">Добавить персонажа</button></div>
+    <div id="cformmsg" role="status"></div>
+  </form>
+</section>
+
+<section id="add">
+  <h2>Добавить вселенную</h2>
+  <p class="sub">Заполненная вселенная появится в каталоге и сохранится в этом браузере.</p>
+  <form class="form" id="addform">
+    <label for="f-name">Название</label>
+    <input type="text" id="f-name" required>
+    <label for="f-type">Тип</label>
+    <select id="f-type">
+      <option>Игра</option><option>Аниме</option><option>Книга</option><option>Фильм</option>
+      <option>Мультсериал</option><option>YouTube-сериал</option><option>Комикс</option><option>Другое</option>
+    </select>
+    <label for="f-genre">Жанр</label>
+    <input type="text" id="f-genre" placeholder="например: космоопера / детектив">
+    <label for="f-plot">Сюжет</label>
+    <textarea id="f-plot" placeholder="Пара предложений о мире и истории…"></textarea>
+    <label for="f-chars">Персонажи (заметка)</label>
+    <input type="text" id="f-chars" placeholder="через запятую — или заведи карточки в разделе «Персонажи»">
+    <label for="f-coverfile">Обложка — картинка с телефона (необязательно)</label>
+    <div class="frow" style="align-items:center">
+      <label class="btn ghost" for="f-coverfile" style="cursor:pointer">Выбрать картинку</label>
+      <input type="file" id="f-coverfile" accept="image/*" hidden>
+      <img id="f-coverprev" alt="" style="display:none">
+    </div>
+    <div class="frow"><button class="btn" type="submit">Добавить в каталог</button></div>
+    <div id="formmsg" role="status"></div>
+  </form>
+</section>
+
+<section id="about">
+  <h2>О проекте</h2>
+  <p class="sub">Как устроен каталог</p>
+  <p>Каталог хранится в облаке Firebase: после входа список, мнения и кадры доступны с любого устройства. Без входа всё по-прежнему сохраняется в этом браузере и не пропадает после перезагрузки.</p>
+  <div class="plan"><b>Этап 1 — сайт.</b> Готово: каталог, поиск, карточки, раскрытие по клику, вкладки сюжет / персонажи / кадры / мнение.</div>
+  <div class="plan"><b>Этап 2 — удобное меню.</b> Готово: навигация сверху с подсветкой текущего раздела, на телефоне — выдвижное меню, плавная прокрутка к разделам.</div>
+  <div class="plan"><b>Этап 3 — облако и аккаунты.</b> Готово: регистрация и вход по почте или через Google, список синхронизируется с базой Firebase в реальном времени.</div>
+  <div class="plan"><b>Этап 4 — картинки.</b> Готово: обложка вселенной с телефона и вкладка «Скриншоты» с загрузкой картинок прямо из галереи.</div>
+  <div class="plan"><b>Этап 5 — персонажи.</b> Готово: раздел с карточками героев, портретами и привязкой к вселенным.</div>
+  <p>Это приложение открывается в браузере, в скором времени мы надеемся сделать его доступным без загрузки.</p>
+  <p class="sub" style="margin-top:18px">Перенос списка</p>
+  <div class="frow">
+    <button class="btn" id="exportbtn" type="button">Сохранить список в файл</button>
+    <label class="btn ghost" for="importfile">Загрузить список из файла</label>
+    <input type="file" id="importfile" accept=".json,application/json" hidden>
+  </div>
+  <p id="iomsg" role="status" style="color:var(--good);font-size:14px"></p>
+</section>
+
+<section id="account">
+  <h2>Аккаунт</h2>
+  <p class="sub">Вход с любого устройства — список хранится в облаке</p>
+  <div id="acc-setup" class="plan">Подключаю облако… Если эта надпись не исчезает, проверь интернет и обнови страницу.</div>
+  <div id="acc-auth" hidden>
+    <div class="authbox">
+      <input type="email" id="a-email" placeholder="Почта" autocomplete="email">
+      <input type="password" id="a-pass" placeholder="Пароль (минимум 6 знаков)" autocomplete="current-password">
+      <div class="frow">
+        <button class="btn" id="a-login" type="button">Войти</button>
+        <button class="btn ghost" id="a-reg" type="button">Зарегистрироваться</button>
+      </div>
+      <div class="frow">
+        <button class="btn ghost" id="a-google" type="button">Войти через Google</button>
+        <button class="btn ghost" id="a-reset" type="button">Забыл пароль</button>
+      </div>
+      <p id="a-msg" style="color:var(--dim);font-size:14px"></p>
+    </div>
+  </div>
+  <div id="acc-user" hidden>
+    <p>Вы вошли как <b id="acc-email"></b></p>
+    <p id="acc-sync" style="color:var(--dim);font-size:14px">Синхронизация…</p>
+    <button class="btn" id="a-logout" type="button">Выйти</button>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Мои вселенные · личный каталог · этапы 1–5</div></footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const BASE = [];
+const LS = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
+  set(k,v){ localStorage.setItem(k, JSON.stringify(v)); if(k.indexOf('univ_')===0 && CLOUD.ok) CLOUD.push(); }
+};
+let added   = LS.get('univ_added', []);
+let opin    = LS.get('univ_opinions', {});
+let frames  = LS.get('univ_frames', {});
+let del    = new Set(LS.get('univ_deleted', []));
+let shots   = LS.get('univ_shots', {});
+let chars   = LS.get('univ_chars', []);
+
+const ICONS = {
+  'Игра': '<svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-6.5 3.1l-1-.8h-5l-1 .8A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zm2.3 3.4v1.6h-1.6v1.4h1.6v1.6h1.4v-1.6h1.6v-1.4h-1.6v-1.6zm8.2.1a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>',
+  'Аниме': '<svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm5 3v10l8-5-8-5z"/></svg>',
+  'Книга': '<svg viewBox="0 0 24 24"><path d="M5 3h5a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5zm14 0h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/></svg>',
+  'Фильм': '<svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm4 2v2h2V6zm6 0v2h2V6zm-6 5v2h2v-2zm6 0v2h2v-2zm-6 5v2h2v-2zm6 0v2h2v-2z"/></svg>',
+  'Мультсериал': '<svg viewBox="0 0 24 24"><path d="M12 3l2 4h3l-2.5 4.5L17 16l-5-2.6L7 16l2.5-4.5L7 7h3z"/></svg>',
+  'YouTube-сериал': '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2.5 5.5l7 4.5-7 4.5z"/></svg>',
+  'Комикс': '<svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm7 3l1.6 3.3L16 11l-3.4 1.7L11 16l-1.6-3.3L6 11l3.4-.7z"/></svg>',
+  'Другое': '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-4 7a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 8 10zm8 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 16 10z"/></svg>'
+};
+
+const grid = document.getElementById('grid');
+const detail = document.getElementById('detail');
+const q = document.getElementById('q');
+let openId = null;
+
+function all(){ return BASE.concat(added).filter(u => !del.has(u.id)); }
+function byId(id){ return all().find(u => u.id === id); }
+function stats(){
+  const a = all();
+  document.getElementById('cnt').textContent = a.length;
+  document.getElementById('cntmine').textContent = added.filter(u => !del.has(u.id)).length;
+  const cc = document.getElementById('cntchars');
+  if(cc) cc.textContent = chars.length;
+}
+function cardHTML(u){
+  const card = document.createElement('article');
+  card.className = 'card'; card.dataset.id = u.id; card.tabIndex = 0;
+  if(u.cover){
+    const cimg = document.createElement('img');
+    cimg.className = 'covpic'; cimg.src = u.cover; cimg.alt = 'Обложка: ' + u.name;
+    card.appendChild(cimg);
+  } else {
+    const ic = document.createElement('span'); ic.className='tbadge'; ic.innerHTML = ICONS[u.type] || ICONS['Другое'];
+    card.appendChild(ic);
+  }
+  const h = document.createElement('h3'); h.textContent = u.name;
+  const p = document.createElement('p'); p.textContent = u.type + ' · ' + u.genre;
+  const delb = document.createElement('button'); delb.className='del'; delb.textContent='✕'; delb.title='Удалить';
+  delb.addEventListener('click', e => { e.stopPropagation(); if(confirm('Удалить «' + u.name + '» из каталога?')){ del.add(u.id); LS.set('univ_deleted',[...del]); chars.forEach(c => { c.unis = (c.unis || []).filter(x => x !== u.id); }); LS.set('univ_chars', chars); delete shots[u.id]; LS.set('univ_shots', shots); if(openId===u.id) closeDetail(); render(); } });
+  card.append(h, p, delb);
+  const go = () => openDetail(u.id);
+  card.addEventListener('click', go);
+  card.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+  return card;
+}
+function render(){
+  const list = all().filter(u => {
+    const s = q.value.trim().toLowerCase();
+    return !s || (u.name + ' ' + u.type + ' ' + u.genre).toLowerCase().includes(s);
+  });
+  grid.innerHTML = '';
+  if(!list.length){
+    const es = document.createElement('div'); es.className = 'empty';
+    const b = document.createElement('b'); b.textContent = 'Пока пусто';
+    const p = document.createElement('p');
+    p.textContent = 'Здесь появятся твои вселенные — добавь первую через раздел «Добавить» или загрузи свой список из файла.';
+    es.append(b, p); grid.appendChild(es);
+  } else list.forEach(u => grid.appendChild(cardHTML(u)));
+  if(openId && !byId(openId)) closeDetail();
+  if(openId){ const c = grid.querySelector('.card[data-id="'+openId+'"]'); if(c) c.classList.add('opened'); }
+  stats();
+  renderChars();
+  renderUnichips();
+  if(openId) renderDchars(openId);
+  observeNew();
+}
+function closeDetail(){ openId = null; detail.classList.remove('show'); document.querySelectorAll('.card.opened').forEach(c=>c.classList.remove('opened')); }
+function openDetail(id){
+  const u = byId(id); if(!u) return;
+  if(openId === id){ closeDetail(); return; }
+  openId = id;
+  document.querySelectorAll('.card.opened').forEach(c=>c.classList.remove('opened'));
+  const cur = grid.querySelector('.card[data-id="'+id+'"]'); if(cur) cur.classList.add('opened');
+  document.getElementById('dtitle').textContent = u.name;
+  document.getElementById('dmeta').textContent = u.type + ' · ' + u.genre;
+  document.getElementById('dplot').textContent = u.plot;
+  document.getElementById('optext').value = opin[id] || '';
+  document.getElementById('opmsg').textContent = '';
+  document.getElementById('frameurl').value = '';
+  renderFrames(id);
+  renderDCover(u);
+  renderShots(id);
+  renderDchars(id);
+  showPane('p-plot');
+  detail.classList.add('show');
+  detail.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function showPane(pid){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.p === pid));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === pid));
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showPane(t.dataset.p)));
+
+function renderFrames(id){
+  const box = document.getElementById('framebox'); box.innerHTML = '';
+  (frames[id] || []).forEach((url, i) => {
+    const row = document.createElement('div'); row.className='fitem';
+    const img = document.createElement('img'); img.src = url; img.alt = 'Кадр из вселенной: ' + (byId(id) ? byId(id).name : '');
+    img.addEventListener('error', () => { const w = document.createElement('div'); w.textContent='Картинка по ссылке не открылась — проверь адрес'; w.style.cssText='color:var(--dim);font-size:13px'; row.replaceChild(w, img); });
+    const b = document.createElement('button'); b.textContent='Убрать';
+    b.addEventListener('click', () => { frames[id].splice(i,1); LS.set('univ_frames', frames); renderFrames(id); });
+    row.append(img, b); box.appendChild(row);
+  });
+}
+document.getElementById('addframe').addEventListener('click', () => {
+  const url = document.getElementById('frameurl').value.trim();
+  if(!url) return;
+  (frames[openId] = frames[openId] || []).push(url);
+  LS.set('univ_frames', frames);
+  document.getElementById('frameurl').value = '';
+  renderFrames(openId);
+});
+document.getElementById('saveop').addEventListener('click', () => {
+  opin[openId] = document.getElementById('optext').value;
+  LS.set('univ_opinions', opin);
+  document.getElementById('opmsg').textContent = 'Сохранено ✓';
+});
+
+/* ===== Этап 4–5: обложки, скриншоты, персонажи ===== */
+let newCover = null, newPhoto = null, selUnis = new Set(), openChar = null;
+
+function compress(file, maxSide, quality){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.width, h = img.height;
+        const k = Math.min(1, maxSide / Math.max(w, h));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * k));
+        cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        res(cv.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = rej;
+      img.src = r.result;
+    };
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+const light = document.createElement('div'); light.id = 'lightbox';
+const lightimg = document.createElement('img');
+light.appendChild(lightimg);
+light.addEventListener('click', () => light.classList.remove('on'));
+document.body.appendChild(light);
+function showLight(s){ lightimg.src = s; light.classList.add('on'); }
+
+/* --- обложка вселенной --- */
+document.getElementById('f-coverfile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  compress(f, 480, 0.8).then(d => {
+    newCover = d;
+    const pv = document.getElementById('f-coverprev');
+    pv.src = d; pv.style.display = 'block';
+  });
+  e.target.value = '';
+});
+
+function renderDCover(u){
+  const box = document.getElementById('dcover'); box.innerHTML = '';
+  const btn = document.createElement('button'); btn.className = 'btn ghost'; btn.type = 'button';
+  btn.textContent = u.cover ? 'Сменить обложку' : 'Выбрать обложку';
+  btn.addEventListener('click', () => document.getElementById('dcovfile').click());
+  if(u.cover){
+    const img = document.createElement('img'); img.src = u.cover; img.alt = 'Обложка: ' + u.name;
+    box.append(img, btn);
+  } else box.append(btn);
+}
+document.getElementById('dcovfile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f || !openId) return;
+  compress(f, 480, 0.8).then(d => {
+    const u = byId(openId);
+    if(u){ u.cover = d; LS.set('univ_added', added); renderDCover(u); render(); }
+  });
+});
+
+/* --- скриншоты --- */
+function renderShots(id){
+  const box = document.getElementById('shotbox'); box.innerHTML = '';
+  const list = shots[id] || [];
+  list.forEach((d, i) => {
+    const w = document.createElement('div'); w.className = 'shotw';
+    const img = document.createElement('img'); img.src = d; img.alt = 'Скриншот ' + (i + 1);
+    img.addEventListener('click', () => showLight(d));
+    const b = document.createElement('button'); b.className = 'shotdel'; b.textContent = '✕'; b.title = 'Убрать';
+    b.addEventListener('click', () => { shots[id].splice(i, 1); LS.set('univ_shots', shots); renderShots(id); });
+    w.append(img, b); box.appendChild(w);
+  });
+  if(!list.length){
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Пока ни одного скриншота.';
+    box.appendChild(p);
+  }
+}
+document.getElementById('shotfile').addEventListener('change', e => {
+  if(!openId) return;
+  const files = [...e.target.files]; e.target.value = '';
+  const msg = document.getElementById('shotmsg');
+  const room = 8 - (shots[openId] || []).length;
+  if(room <= 0){ msg.textContent = 'Лимит — 8 скриншотов на вселенную'; return; }
+  const take = files.slice(0, room);
+  msg.textContent = 'Сжимаю и сохраняю…';
+  Promise.all(take.map(f => compress(f, 720, 0.75))).then(ds => {
+    shots[openId] = (shots[openId] || []).concat(ds);
+    LS.set('univ_shots', shots);
+    msg.textContent = files.length > room ? 'Добавлено ' + take.length + ' — лимит 8' : 'Добавлено ✓';
+    setTimeout(() => { msg.textContent = ''; }, 3000);
+    renderShots(openId);
+  });
+});
+
+/* --- персонажи --- */
+const cgrid = document.getElementById('cgrid');
+const cdetail = document.getElementById('cdetail');
+const cq = document.getElementById('cq');
+
+function uniNames(c){
+  return (c.unis || []).map(x => { const u = byId(x); return u ? u.name : '—'; }).join(', ') || '—';
+}
+function renderUnichips(){
+  const box = document.getElementById('uni-chips'); box.innerHTML = '';
+  all().forEach(u => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'chip' + (selUnis.has(u.id) ? ' sel' : '');
+    b.textContent = u.name;
+    b.addEventListener('click', () => { if(selUnis.has(u.id)) selUnis.delete(u.id); else selUnis.add(u.id); renderUnichips(); });
+    box.appendChild(b);
+  });
+  if(!all().length){
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = 'Сначала добавь вселенную в разделе «Добавить» — тогда её можно будет выбрать здесь.';
+    box.appendChild(p);
+  }
+}
+function charCard(c){
+  const card = document.createElement('article');
+  card.className = 'card'; card.dataset.cid = c.id; card.tabIndex = 0;
+  const ph = document.createElement('span'); ph.className = 'cavatar';
+  if(c.photo){ const img = document.createElement('img'); img.src = c.photo; img.alt = 'Портрет: ' + c.name; ph.appendChild(img); }
+  else ph.textContent = (c.name[0] || '?').toUpperCase();
+  const h = document.createElement('h3'); h.textContent = c.name;
+  const p = document.createElement('p'); p.textContent = (c.role || '—') + ' · ' + uniNames(c);
+  const delb = document.createElement('button'); delb.className = 'del'; delb.textContent = '✕'; delb.title = 'Удалить';
+  delb.addEventListener('click', e => {
+    e.stopPropagation();
+    if(confirm('Удалить персонажа «' + c.name + '»?')){
+      chars = chars.filter(x => x.id !== c.id);
+      LS.set('univ_chars', chars);
+      if(openChar === c.id) closeChar();
+      renderChars(); render();
+      if(openId) renderDchars(openId);
+    }
+  });
+  card.append(ph, h, p, delb);
+  const go = () => openCharDetail(c.id);
+  card.addEventListener('click', go);
+  card.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
+  return card;
+}
+function renderChars(){
+  const list = chars.filter(c => {
+    const s = cq.value.trim().toLowerCase();
+    return !s || (c.name + ' ' + (c.role || '') + ' ' + uniNames(c)).toLowerCase().includes(s);
+  });
+  cgrid.innerHTML = '';
+  if(!list.length){
+    const es = document.createElement('div'); es.className = 'empty';
+    const b = document.createElement('b'); b.textContent = 'Пока пусто';
+    const p = document.createElement('p');
+    p.textContent = 'Заведи первого героя: имя, портрет и вселенные, где он встречается.';
+    es.append(b, p); cgrid.appendChild(es);
+  } else list.forEach(c => cgrid.appendChild(charCard(c)));
+}
+function closeChar(){ openChar = null; cdetail.classList.remove('show'); }
+function openCharDetail(id){
+  const c = chars.find(x => x.id === id); if(!c) return;
+  if(openChar === id){ closeChar(); return; }
+  openChar = id;
+  const info = document.getElementById('cinfo'); info.innerHTML = '';
+  const row = document.createElement('div'); row.className = 'frow'; row.style.alignItems = 'flex-start';
+  const ph = document.createElement('span'); ph.className = 'cavatar big';
+  if(c.photo){ const img = document.createElement('img'); img.src = c.photo; img.alt = 'Портрет: ' + c.name; ph.appendChild(img); }
+  else ph.textContent = (c.name[0] || '?').toUpperCase();
+  const col = document.createElement('div'); col.style.flex = '1';
+  const h = document.createElement('h3'); h.textContent = c.name;
+  const m = document.createElement('p'); m.className = 'muted'; m.textContent = c.role || '—';
+  const un = document.createElement('p'); un.className = 'muted';
+  un.textContent = 'Вселенные: ' + uniNames(c);
+  const d = document.createElement('p'); d.textContent = c.desc || '—';
+  col.append(h, m, un, d);
+  row.append(ph, col);
+  info.appendChild(row);
+  cdetail.classList.add('show');
+  cdetail.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function renderDchars(id){
+  if(!id) return;
+  const box = document.getElementById('dcharsbox'); box.innerHTML = '';
+  const list = chars.filter(c => (c.unis || []).includes(id));
+  const u = byId(id);
+  if(list.length){
+    const lbl = document.createElement('p'); lbl.className = 'muted';
+    lbl.textContent = 'Персонажи из раздела «Персонажи» — нажми на имя:';
+    const wrap = document.createElement('div'); wrap.className = 'chipsel';
+    list.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+      b.textContent = c.name;
+      b.addEventListener('click', () => openCharDetail(c.id));
+      wrap.appendChild(b);
+    });
+    box.append(lbl, wrap);
+  }
+  const note = document.getElementById('dchars');
+  if(u && u.chars && u.chars.trim()){
+    note.textContent = 'Заметка: ' + u.chars; note.hidden = false;
+  } else if(!list.length){
+    note.textContent = 'Персонажи пока не привязаны — заведи их в разделе «Персонажи» или запиши заметкой ниже.';
+    note.hidden = false;
+  } else { note.textContent = ''; note.hidden = true; }
+}
+document.getElementById('cphoto-btn').addEventListener('click', () => {
+  if(openChar) document.getElementById('cphotofile').click();
+});
+document.getElementById('cphotofile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f || !openChar) return;
+  compress(f, 400, 0.78).then(d => {
+    const c = chars.find(x => x.id === openChar);
+    if(c){ c.photo = d; LS.set('univ_chars', chars); openCharDetail(openChar); renderChars(); }
+  });
+});
+document.getElementById('cdel').addEventListener('click', () => {
+  const c = chars.find(x => x.id === openChar); if(!c) return;
+  if(confirm('Удалить персонажа «' + c.name + '»?')){
+    chars = chars.filter(x => x.id !== openChar);
+    LS.set('univ_chars', chars);
+    closeChar(); renderChars();
+    if(openId) renderDchars(openId);
+  }
+});
+document.getElementById('c-photofile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  compress(f, 400, 0.78).then(d => {
+    newPhoto = d;
+    const pv = document.getElementById('c-photoprev');
+    pv.src = d; pv.style.display = 'block';
+  });
+});
+document.getElementById('charform').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('c-name').value.trim();
+  if(!name) return;
+  const c = {
+    id: 'c' + Date.now(),
+    name: name,
+    role: document.getElementById('c-role').value,
+    unis: [...selUnis],
+    desc: document.getElementById('c-desc').value.trim(),
+    photo: newPhoto || null
+  };
+  chars.push(c); LS.set('univ_chars', chars);
+  selUnis = new Set(); newPhoto = null;
+  document.getElementById('c-photoprev').style.display = 'none';
+  e.target.reset();
+  renderUnichips();
+  document.getElementById('cformmsg').textContent = 'Персонаж добавлен ✓';
+  cq.value = '';
+  renderChars();
+  if(openId) renderDchars(openId);
+  openCharDetail(c.id);
+});
+cq.addEventListener('input', renderChars);
+
+document.getElementById('addform').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('f-name').value.trim();
+  if(!name) return;
+  const u = {
+    id: 'u' + Date.now(),
+    name: name,
+    type: document.getElementById('f-type').value,
+    genre: document.getElementById('f-genre').value.trim() || '—',
+    plot: document.getElementById('f-plot').value.trim(),
+    chars: document.getElementById('f-chars').value.trim()
+  };
+  u.cover = newCover || null;
+  shots[u.id] = [];
+  added.push(u); LS.set('univ_added', added);
+  LS.set('univ_shots', shots);
+  newCover = null;
+  document.getElementById('f-coverprev').style.display = 'none';
+  e.target.reset();
+  document.getElementById('formmsg').textContent = 'Добавлено в каталог ✓';
+  q.value = '';
+  render();
+  openDetail(u.id);
+});
+
+q.addEventListener('input', render);
+
+/* меню */
+const nav = document.getElementById('nav');
+document.getElementById('burger').addEventListener('click', () => nav.classList.toggle('open'));
+nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => nav.classList.remove('open')));
+const links = [...nav.querySelectorAll('a')];
+const spy = new IntersectionObserver(es => {
+  es.forEach(e => { if(e.isIntersecting){
+    links.forEach(a => a.classList.toggle('act', a.getAttribute('href') === '#' + e.target.id));
+  }});
+}, {rootMargin:'-45% 0px -50% 0px'});
+['home','universes','chars','add','about','account'].forEach(id => spy.observe(document.getElementById(id)));
+
+/* выплывание карточек */
+let io = null;
+function observeNew(){
+  if(!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    document.querySelectorAll('.card:not(.vis)').forEach(c => c.classList.add('vis')); return;
+  }
+  io = io || new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add('vis'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.card:not(.vis)').forEach(c => io.observe(c));
+}
+render();
+
+document.getElementById('exportbtn').addEventListener('click', () => {
+  const data = {v:5, added, opin, frames, shots, chars, deleted:[...del]};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my_universes_backup.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const msg = document.getElementById('iomsg'); msg.textContent = 'Файл со списком сохранён ✓'; msg.style.color = 'var(--good)';
+});
+document.getElementById('importfile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const msg = document.getElementById('iomsg');
+    try {
+      const d = JSON.parse(r.result);
+      if(Array.isArray(d.added)) d.added.forEach(u => { if(u && u.id && u.name && !added.some(x => x.id === u.id) && !byId(u.id)) added.push(u); });
+      if(d.opin) for(const k in d.opin) opin[k] = d.opin[k];
+      if(d.frames) for(const k in d.frames) frames[k] = d.frames[k];
+      if(d.shots) for(const k in d.shots) shots[k] = d.shots[k];
+      if(Array.isArray(d.chars)) d.chars.forEach(c => { if(c && c.id && c.name && !chars.some(x => x.id === c.id)) chars.push(c); });
+      if(Array.isArray(d.deleted)) d.deleted.forEach(x => del.add(x));
+      LS.set('univ_added', added); LS.set('univ_opinions', opin);
+      LS.set('univ_frames', frames); LS.set('univ_shots', shots); LS.set('univ_chars', chars); LS.set('univ_deleted', [...del]);
+      msg.textContent = 'Список загружен ✓'; msg.style.color = 'var(--good)';
+      render();
+    } catch(err){ msg.textContent = 'Не получилось прочитать файл'; msg.style.color = 'var(--bad)'; }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+});
+
+/* ===== Этап 3: облако и аккаунты (Firebase) ===== */
+const firebaseConfig = {
+  apiKey:            "AIzaSyA5G5XJpYCQmzVlpBrwKTY1kwiNVEzfQyA",
+  authDomain:        "your-vselennue.firebaseapp.com",
+  projectId:         "your-vselennue",
+  storageBucket:     "your-vselennue.firebasestorage.app",
+  messagingSenderId: "195833597248",
+  appId:             "1:195833597248:web:c9846d70d6e533e443fea5"
+};
+
+const CLOUD = {
+  ok:false, auth:null, db:null, uid:null, off:null, timer:null, quiet:false,
+  msg(s, good){
+    const el = document.getElementById('acc-sync');
+    if(el){ el.textContent = s; el.style.color = good ? 'var(--good)' : 'var(--dim)'; }
+  },
+  data(){ return { v:6, added: added, opin: opin, frames: frames, shots: shots, chars: chars, deleted: [...del] }; },
+  push(){
+    if(!this.ok || !this.uid || this.quiet) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.msg('Сохраняю в облако…', false);
+      this.db.collection('users').doc(this.uid).set(this.data(), {merge:true})
+        .then(() => this.msg('Синхронизировано с облаком ✓', true))
+        .catch(() => this.msg('Облако недоступно — данные остались в этом браузере', false));
+    }, 600);
+  },
+  adopt(r){
+    this.quiet = true;
+    added = (r.added || []).slice();
+    opin = Object.assign({}, r.opin || {});
+    frames = Object.assign({}, r.frames || {});
+    shots = Object.assign({}, r.shots || {});
+    chars = (r.chars || []).slice();
+    del = new Set(r.deleted || []);
+    LS.set('univ_added', added); LS.set('univ_opinions', opin);
+    LS.set('univ_frames', frames); LS.set('univ_shots', shots); LS.set('univ_chars', chars); LS.set('univ_deleted', [...del]);
+    render();
+    this.quiet = false;
+  },
+  mergeLocal(remote){
+    const remoteIds = new Set((remote.added || []).map(u => u.id));
+    return {
+      added: (remote.added || []).concat(added.filter(u => !remoteIds.has(u.id) && !byId(u.id))),
+      opin: Object.assign({}, remote.opin || {}, opin),
+      frames: Object.assign({}, remote.frames || {}, frames),
+      shots: Object.assign({}, remote.shots || {}, shots),
+      chars: (remote.chars || []).concat(chars.filter(c => !(remote.chars || []).some(x => x.id === c.id))),
+      deleted: [...new Set([...(remote.deleted || []), ...del])]
+    };
+  },
+  onUser(user){
+    if(user){
+      this.uid = user.uid;
+      document.getElementById('acc-email').textContent = user.email || 'аккаунт Google';
+      document.getElementById('acc-auth').hidden = true;
+      document.getElementById('acc-user').hidden = false;
+      this.msg('Загружаю список из облака…', false);
+      const ref = this.db.collection('users').doc(user.uid);
+      ref.get().then(snap => {
+        const r = snap && snap.exists ? snap.data() : null;
+        const remoteHas = r && (((r.added || []).length) || (r.deleted || []).length || Object.keys(r.opin || {}).length || Object.keys(r.frames || {}).length || Object.keys(r.shots || {}).length || (r.chars || []).length);
+        const localHas = added.length || del.size || Object.keys(opin).length || Object.keys(frames).length;
+        if(remoteHas){
+          const m = this.mergeLocal(r);
+          added = m.added; opin = m.opin; frames = m.frames; shots = m.shots; chars = m.chars; del = new Set(m.deleted);
+        }
+        this.adopt({ added, opin, frames, shots, chars, deleted: [...del] });
+        this.push();
+        this.off = ref.onSnapshot(s => {
+          const d = s.data();
+          if(!d || this.quiet) return;
+          const same = JSON.stringify(d.added || []) === JSON.stringify(added)
+            && JSON.stringify(d.opin || {}) === JSON.stringify(opin)
+            && JSON.stringify(d.frames || {}) === JSON.stringify(frames)
+            && JSON.stringify(d.shots || {}) === JSON.stringify(shots)
+            && JSON.stringify(d.chars || []) === JSON.stringify(chars)
+            && JSON.stringify(d.deleted || []) === JSON.stringify([...del]);
+          if(!same) this.adopt(d);
+        });
+      }).catch(() => this.msg('Не удалось загрузить список из облака', false));
+    } else {
+      this.uid = null;
+      if(this.off){ this.off(); this.off = null; }
+      document.getElementById('acc-user').hidden = true;
+      document.getElementById('acc-auth').hidden = !this.ok;
+    }
+  },
+  init(){
+    const notYet = firebaseConfig.apiKey.indexOf('ВСТАВЬ') === 0;
+    if(notYet || typeof firebase === 'undefined'){
+      if(!notYet){
+        const s = document.getElementById('acc-setup');
+        if(s) s.textContent = 'Скрипты Firebase не загрузились — страница работает полностью только из интернета (с хостинга). Локально список по-прежнему сохраняется в браузере.';
+      }
+      return;
+    }
+    try {
+      firebase.initializeApp(firebaseConfig);
+      this.auth = firebase.auth();
+      this.db = firebase.firestore();
+      this.ok = true;
+      document.getElementById('acc-setup').hidden = true;
+      document.getElementById('acc-auth').hidden = true;
+      document.getElementById('acc-user').hidden = true;
+      this.auth.onAuthStateChanged(u => this.onUser(u));
+    } catch(e){
+      const s = document.getElementById('acc-setup');
+      if(s) s.textContent = 'Не получилось подключить Firebase: ' + e.message;
+    }
+  }
+};
+
+function authMsg(s, bad){
+  const el = document.getElementById('a-msg');
+  el.textContent = s; el.style.color = bad ? 'var(--bad)' : 'var(--good)';
+}
+function authText(e){
+  const c = (e && e.code) || '';
+  if(c === 'auth/email-already-in-use') return 'Такая почта уже зарегистрирована — попробуй войти';
+  if(c === 'auth/weak-password') return 'Пароль слишком простой — минимум 6 знаков';
+  if(c === 'auth/wrong-password' || c === 'auth/invalid-credential') return 'Неверная почта или пароль';
+  if(c === 'auth/user-not-found') return 'Такого аккаунта нет — сначала зарегистрируйся';
+  if(c === 'auth/invalid-email') return 'Похоже, в почте опечатка';
+  if(c === 'auth/too-many-requests') return 'Слишком много попыток — попробуй позже';
+  if(c === 'auth/network-request-failed') return 'Нет связи с сервером — проверь интернет';
+  if(c === 'auth/operation-not-allowed' || c === 'auth/configuration-not-found') return 'Нужно включить этот способ входа в настройках Firebase';
+  if(c === 'auth/popup-closed-by-user') return 'Окно Google закрыли — попробуй ещё раз';
+  return 'Не получилось: ' + c;
+}
+function authFields(){
+  return [document.getElementById('a-email').value.trim(), document.getElementById('a-pass').value];
+}
+document.getElementById('a-login').addEventListener('click', () => {
+  const [em, pw] = authFields();
+  if(!em || pw.length < 6){ authMsg('Заполни почту и пароль (минимум 6 знаков)', true); return; }
+  authMsg('Вхожу…', false);
+  CLOUD.auth.signInWithEmailAndPassword(em, pw)
+    .then(() => authMsg('Вход выполнен ✓'))
+    .catch(e => authMsg(authText(e), true));
+});
+document.getElementById('a-reg').addEventListener('click', () => {
+  const [em, pw] = authFields();
+  if(!em || pw.length < 6){ authMsg('Заполни почту и пароль (минимум 6 знаков)', true); return; }
+  authMsg('Создаю аккаунт…', false);
+  CLOUD.auth.createUserWithEmailAndPassword(em, pw)
+    .then(() => authMsg('Аккаунт создан ✓'))
+    .catch(e => authMsg(authText(e), true));
+});
+document.getElementById('a-google').addEventListener('click', () => {
+  CLOUD.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .catch(e => authMsg(authText(e), true));
+});
+document.getElementById('a-reset').addEventListener('click', () => {
+  const em = authFields()[0];
+  if(!em){ authMsg('Сначала впиши почту — туда придёт письмо для смены пароля', true); return; }
+  CLOUD.auth.sendPasswordResetEmail(em)
+    .then(() => authMsg('Письмо для смены пароля отправлено ✓'))
+    .catch(e => authMsg(authText(e), true));
+});
+document.getElementById('a-logout').addEventListener('click', () => CLOUD.auth.signOut());
+
+CLOUD.init();
+</script>
+</body>
+</html>
