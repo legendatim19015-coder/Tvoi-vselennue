@@ -440,7 +440,11 @@ a{color:var(--acc)}
 const BASE = [];
 const LS = {
   get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
-  set(k,v){ localStorage.setItem(k, JSON.stringify(v)); if(k.indexOf('univ_')===0 && CLOUD.ok) CLOUD.push(); }
+  // ИСПРАВЛЕНО: univ_theme и univ_cats не триггерят облако — они локальные
+  set(k,v){
+    localStorage.setItem(k, JSON.stringify(v));
+    if(k.indexOf('univ_')===0 && k !== 'univ_theme' && k !== 'univ_cats' && CLOUD.ok) CLOUD.push();
+  }
 };
 let added   = LS.get('univ_added', []);
 let opin    = LS.get('univ_opinions', {});
@@ -610,6 +614,17 @@ document.getElementById('f-coverfile').addEventListener('change', e => {
     pv.src = d; pv.style.display = 'block';
   });
   e.target.value = '';
+});
+
+/* ИСПРАВЛЕНО: обработчик для портрета в форме «Добавить персонажа» */
+document.getElementById('c-photofile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  compress(f, 400, 0.78).then(d => {
+    newPhoto = d;
+    const pv = document.getElementById('c-photoprev');
+    pv.src = d; pv.style.display = 'block';
+  });
 });
 
 function renderDCover(u){
@@ -1137,7 +1152,6 @@ const CLOUD = {
         const r = snap && snap.exists ? snap.data() : null;
         this.cloudHad = !!(r && (((r.added||[]).length) || (r.chars||[]).length || Object.keys(r.opin||{}).length || Object.keys(r.frames||{}).length || Object.keys(r.shots||{}).length));
         const remoteHas = r && (((r.added || []).length) || (r.deleted || []).length || Object.keys(r.opin || {}).length || Object.keys(r.frames || {}).length || Object.keys(r.shots || {}).length || (r.chars || []).length);
-        const localHas = added.length || del.size || Object.keys(opin).length || Object.keys(frames).length;
         if(remoteHas){
           const m = this.mergeLocal(r);
           added = m.added; opin = m.opin; frames = m.frames; shots = m.shots; chars = m.chars; del = new Set(m.deleted);
@@ -1182,6 +1196,9 @@ const CLOUD = {
       document.getElementById('acc-auth').hidden = true;
       document.getElementById('acc-nologin').hidden = true;
       document.getElementById('acc-user').hidden = true;
+      // ИСПРАВЛЕНО: сначала обрабатываем возможный результат редиректа,
+      // только потом регистрируем onAuthStateChanged
+      this.auth.getRedirectResult().catch(() => {});
       this.auth.onAuthStateChanged(u => this.onUser(u));
     } catch(e){
       const s = document.getElementById('acc-setup');
@@ -1205,6 +1222,8 @@ function authText(e){
   if(c === 'auth/network-request-failed') return 'Нет связи с сервером — проверь интернет';
   if(c === 'auth/operation-not-allowed' || c === 'auth/configuration-not-found') return 'Нужно включить этот способ входа в настройках Firebase';
   if(c === 'auth/popup-closed-by-user') return 'Окно Google закрыли — попробуй ещё раз';
+  if(c === 'auth/popup-blocked') return 'Всплывающее окно заблокировано. Разрешите всплывающие окна для этого сайта и попробуйте снова.';
+  if(c === 'auth/unauthorized-domain') return 'Домен не добавлен в Firebase: попроси администратора добавить legendatim19015-coder.github.io в Authorized domains';
   return 'Не получилось: ' + c;
 }
 function authFields(){
@@ -1227,30 +1246,19 @@ document.getElementById('a-reg').addEventListener('click', () => {
     .catch(e => authMsg(authText(e), true));
 });
 
-/* ===== ИЗМЕНЕНО: вход через Google с учётом мобильных устройств ===== */
+/* ===== ИСПРАВЛЕНО: вход через Google теперь на popup для всех устройств ===== */
 document.getElementById('a-google').addEventListener('click', () => {
   const provider = new firebase.auth.GoogleAuthProvider();
-  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
-
-  if(isMobile){
-    // На мобильных сразу используем редирект — попап часто блокируется
-    authMsg('Перенаправляю в Google…', false);
-    CLOUD.auth.signInWithRedirect(provider).catch(e => {
-      authMsg(authText(e), true);
+  authMsg('Открываю окно Google…', false);
+  CLOUD.auth.signInWithPopup(provider)
+    .then(() => authMsg('Вход выполнен ✓'))
+    .catch(e => {
+      if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
+        authMsg('Всплывающее окно заблокировано. Разрешите всплывающие окна для этого сайта и попробуйте снова.', true);
+      } else {
+        authMsg(authText(e), true);
+      }
     });
-  } else {
-    // На десктопе сначала пробуем попап, а если заблокирован — переключаемся на редирект
-    CLOUD.auth.signInWithPopup(provider)
-      .then(() => authMsg('Вход выполнен ✓'))
-      .catch(e => {
-        if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
-          authMsg('Окно заблокировано — переключаюсь на редирект…', false);
-          CLOUD.auth.signInWithRedirect(provider);
-        } else {
-          authMsg(authText(e), true);
-        }
-      });
-  }
 });
 
 document.getElementById('a-reset').addEventListener('click', () => {
@@ -1272,23 +1280,6 @@ document.getElementById('a-showlogin').addEventListener('click', () => {
 });
 
 CLOUD.init();
-
-/* ===== ИЗМЕНЕНО: обработка возврата после редиректа ===== */
-// Если пользователь вернулся со страницы Google после signInWithRedirect,
-// Firebase должен «дочитать» результат входа при загрузке страницы.
-if(CLOUD.ok && CLOUD.auth){
-  CLOUD.auth.getRedirectResult().then(result => {
-    if(result && result.user){
-      authMsg('Вход выполнен ✓', false);
-    }
-  }).catch(e => {
-    // auth/no-auth-event — это нормально, если редиректа не было (пользователь просто открыл сайт)
-    if(e && e.code && e.code !== 'auth/no-auth-event' && e.code !== 'auth/credential-already-in-use'){
-      console.error('Ошибка входа через редирект:', e);
-      authMsg(authText(e), true);
-    }
-  });
-}
 </script>
 </body>
 </html>
