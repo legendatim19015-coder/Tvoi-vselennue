@@ -1220,10 +1220,33 @@ document.getElementById('a-reg').addEventListener('click', () => {
     .then(() => authMsg('Аккаунт создан ✓'))
     .catch(e => authMsg(authText(e), true));
 });
+
+/* ===== ИЗМЕНЕНО: вход через Google с учётом мобильных устройств ===== */
 document.getElementById('a-google').addEventListener('click', () => {
-  CLOUD.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
-    .catch(e => authMsg(authText(e), true));
+  const provider = new firebase.auth.GoogleAuthProvider();
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+  if(isMobile){
+    // На мобильных сразу используем редирект — попап часто блокируется
+    authMsg('Перенаправляю в Google…', false);
+    CLOUD.auth.signInWithRedirect(provider).catch(e => {
+      authMsg(authText(e), true);
+    });
+  } else {
+    // На десктопе сначала пробуем попап, а если заблокирован — переключаемся на редирект
+    CLOUD.auth.signInWithPopup(provider)
+      .then(() => authMsg('Вход выполнен ✓'))
+      .catch(e => {
+        if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
+          authMsg('Окно заблокировано — переключаюсь на редирект…', false);
+          CLOUD.auth.signInWithRedirect(provider);
+        } else {
+          authMsg(authText(e), true);
+        }
+      });
+  }
 });
+
 document.getElementById('a-reset').addEventListener('click', () => {
   const em = authFields()[0];
   if(!em){ authMsg('Сначала впиши почту — туда придёт письмо для смены пароля', true); return; }
@@ -1243,6 +1266,23 @@ document.getElementById('a-showlogin').addEventListener('click', () => {
 });
 
 CLOUD.init();
+
+/* ===== ИЗМЕНЕНО: обработка возврата после редиректа ===== */
+// Если пользователь вернулся со страницы Google после signInWithRedirect,
+// Firebase должен «дочитать» результат входа при загрузке страницы.
+if(CLOUD.ok && CLOUD.auth){
+  CLOUD.auth.getRedirectResult().then(result => {
+    if(result && result.user){
+      authMsg('Вход выполнен ✓', false);
+    }
+  }).catch(e => {
+    // auth/no-auth-event — это нормально, если редиректа не было (пользователь просто открыл сайт)
+    if(e && e.code && e.code !== 'auth/no-auth-event' && e.code !== 'auth/credential-already-in-use'){
+      console.error('Ошибка входа через редирект:', e);
+      authMsg(authText(e), true);
+    }
+  });
+}
 </script>
 </body>
 </html>
